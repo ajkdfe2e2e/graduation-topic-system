@@ -683,3 +683,4 @@ SELECT is_director FROM v_users_full WHERE id = 1;
 2025-12-22
 
 
+

@@ -195,3 +195,4 @@ def get_all_departments():
             'message': f'获取教研室列表失败：{str(e)}'
         }), 500
 
+
