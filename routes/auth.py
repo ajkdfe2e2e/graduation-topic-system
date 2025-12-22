@@ -33,6 +33,20 @@ def require_role(*roles):
         return decorated_function
     return decorator
 
+def require_director(f):
+    """教研室主任权限验证装饰器（仅主任可访问）"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user_id' not in session:
+            return jsonify({'success': False, 'message': '请先登录'}), 401
+        
+        is_director = session.get('is_director', 0)
+        if not is_director:
+            return jsonify({'success': False, 'message': '仅教研室主任可访问'}), 403
+        
+        return f(*args, **kwargs)
+    return decorated_function
+
 @auth_bp.route('/api/login', methods=['POST'])
 def login():
     """用户登录"""
@@ -54,6 +68,7 @@ def login():
     session['real_name'] = user['real_name']
     session['role'] = user['role']
     session['department_id'] = user['department_id']
+    session['is_director'] = user.get('is_director', 0)  # 是否为教研室主任
     
     return jsonify({
         'success': True,
@@ -64,7 +79,8 @@ def login():
             'real_name': user['real_name'],
             'role': user['role'],
             'department_id': user['department_id'],
-            'department_name': user.get('department_name')
+            'department_name': user.get('department_name'),
+            'is_director': user.get('is_director', 0)
         }
     })
 
@@ -93,9 +109,13 @@ def get_current_user():
             'real_name': user['real_name'],
             'role': user['role'],
             'department_id': user['department_id'],
-            'department_name': user.get('department_name')
+            'department_name': user.get('department_name'),
+            'is_director': user.get('is_director', 0)
         }
     })
+
+
+
 
 
 

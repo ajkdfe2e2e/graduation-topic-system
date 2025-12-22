@@ -3,14 +3,14 @@
 统计路由模块
 """
 from flask import Blueprint, jsonify
-from routes.auth import login_required, require_role
+from routes.auth import login_required, require_director
 from models.db import execute_query
 from models.selection import Selection
 
 statistics_bp = Blueprint('statistics', __name__)
 
 @statistics_bp.route('/api/statistics/topics', methods=['GET'])
-@require_role('admin')
+@require_director
 def get_topic_statistics():
     """课题统计"""
     # 总体统计
@@ -52,7 +52,7 @@ def get_topic_statistics():
     })
 
 @statistics_bp.route('/api/statistics/selections', methods=['GET'])
-@require_role('admin')
+@require_director
 def get_selection_statistics():
     """选题统计"""
     # 总体统计
@@ -95,6 +95,9 @@ def get_selection_statistics():
             'unselected_students': unselected_students
         }
     })
+
+
+
 
 
 

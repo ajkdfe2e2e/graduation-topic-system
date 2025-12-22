@@ -11,10 +11,11 @@ DROP TABLE IF EXISTS topics;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS departments;
 
--- 1. 教研室表
+-- 1. 教研室表（先创建，不含外键）
 CREATE TABLE departments (
     id INT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(100) NOT NULL UNIQUE COMMENT '教研室名称'
+    name VARCHAR(100) NOT NULL UNIQUE COMMENT '教研室名称',
+    director_id INT DEFAULT NULL COMMENT '教研室主任ID（关联users表）'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='教研室表';
 
 -- 2. 用户表
@@ -25,11 +26,18 @@ CREATE TABLE users (
     real_name VARCHAR(50) NOT NULL COMMENT '真实姓名',
     role ENUM('student', 'teacher', 'admin') NOT NULL COMMENT '角色',
     department_id INT DEFAULT NULL COMMENT '所属教研室ID',
+    is_director TINYINT(1) DEFAULT 0 COMMENT '是否为教研室主任（0=否，1=是）',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL,
     INDEX idx_username (username),
-    INDEX idx_role (role)
+    INDEX idx_role (role),
+    INDEX idx_is_director (is_director)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+
+-- 3. 添加departments表的外键约束（在users表创建后）
+ALTER TABLE departments 
+ADD CONSTRAINT fk_departments_director 
+FOREIGN KEY (director_id) REFERENCES users(id) ON DELETE SET NULL;
 
 -- 3. 课题表
 CREATE TABLE topics (
@@ -57,6 +65,9 @@ CREATE TABLE selections (
     INDEX idx_topic (topic_id),
     INDEX idx_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='选题表';
+
+
+
 
 
 

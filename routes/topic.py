@@ -3,7 +3,7 @@
 课题路由模块
 """
 from flask import Blueprint, request, jsonify, session
-from routes.auth import login_required, require_role
+from routes.auth import login_required, require_role, require_director
 from models.topic import Topic
 from models.user import User
 
@@ -169,7 +169,7 @@ def delete_topic(topic_id):
         return jsonify({'success': False, 'message': f'删除失败：{str(e)}'})
 
 @topic_bp.route('/api/topics/<int:topic_id>/review', methods=['PUT'])
-@require_role('admin')
+@require_director
 def review_topic(topic_id):
     """教研室主任审核课题"""
     # 检查课题是否存在
@@ -178,8 +178,8 @@ def review_topic(topic_id):
         return jsonify({'success': False, 'message': '课题不存在'}), 404
     
     # 检查是否为本教研室的课题
-    admin_department_id = session.get('department_id')
-    if topic['department_id'] != admin_department_id:
+    director_department_id = session.get('department_id')
+    if topic['department_id'] != director_department_id:
         return jsonify({'success': False, 'message': '只能审核本教研室的课题'}), 403
     
     # 获取审核结果
