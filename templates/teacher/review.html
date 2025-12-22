@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>批改管理 - 毕业设计选题管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/custom.css" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar-layout">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h5>毕业设计选题系统</h5>
+                <small class="text-muted">教师端</small>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="/index.html">首页</a></li>
+                <li><a href="/teacher/topics.html">我的课题</a></li>
+                <li><a href="/teacher/students.html">学生管理</a></li>
+                <li><a href="/teacher/review.html" class="active">批改管理</a></li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="text-white mb-2">
+                    <small>欢迎，<span id="userName"></span></small>
+                </div>
+                <button class="btn btn-outline-light btn-sm w-100" onclick="logout()">退出登录</button>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <div class="top-bar">
+                <h4 class="mb-0">批改管理</h4>
+            </div>
+
+            <div id="alert-container"></div>
+            
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">学生作品提交列表</h5>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="loadSubmissions()">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>学生姓名</th>
+                                    <th>学号</th>
+                                    <th>课题名称</th>
+                                    <th>文件名</th>
+                                    <th>文件大小</th>
+                                    <th>提交时间</th>
+                                    <th>状态</th>
+                                    <th>分数</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="submissionList">
+                                <!-- 提交列表将在这里动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批改模态框 -->
+    <div class="modal fade" id="reviewModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">批改作品</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="reviewForm">
+                        <input type="hidden" id="reviewSubmissionId">
+                        <div class="mb-3">
+                            <label class="form-label">学生信息</label>
+                            <p class="form-control-plaintext" id="reviewStudentInfo"></p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">文件名</label>
+                            <p class="form-control-plaintext" id="reviewFileName"></p>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reviewScore" class="form-label">分数 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="reviewScore" 
+                                   min="0" max="100" step="0.5" required>
+                            <div class="form-text">请输入0-100之间的分数</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reviewComment" class="form-label">批改评语</label>
+                            <textarea class="form-control" id="reviewComment" rows="4" 
+                                      placeholder="请输入批改评语（选填）"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitReview()">提交批改</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        let reviewModal;
+
+        $(document).ready(function() {
+            // 初始化模态框
+            reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'));
+
+            // 获取当前用户
+            apiRequest('/api/current_user', 'GET', null, function(response) {
+                $('#userName').text(response.data.real_name);
+            }, function() {
+                window.location.href = '/login.html';
+            });
+
+            // 加载提交列表
+            loadSubmissions();
+        });
+
+        function loadSubmissions() {
+            apiRequest('/api/submissions/teacher', 'GET', null, function(response) {
+                const submissions = response.data;
+                let html = '';
+                
+                if (submissions.length === 0) {
+                    html = '<tr><td colspan="9" class="text-center text-muted py-4">暂无学生提交作品</td></tr>';
+                } else {
+                    submissions.forEach(function(sub) {
+                        const statusMap = {
+                            'submitted': '<span class="badge bg-warning text-dark">待批改</span>',
+                            'reviewed': '<span class="badge bg-success">已批改</span>'
+                        };
+                        
+                        const fileSize = formatFileSize(sub.file_size);
+                        const score = sub.review_score !== null ? sub.review_score : '-';
+                        
+                        html += `
+                            <tr>
+                                <td>${sub.student_name}</td>
+                                <td>${sub.student_username}</td>
+                                <td>${sub.topic_title}</td>
+                                <td>${sub.file_name}</td>
+                                <td>${fileSize}</td>
+                                <td>${formatDateTime(sub.submit_time)}</td>
+                                <td>${statusMap[sub.status]}</td>
+                                <td>${score}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary me-1" 
+                                            onclick="downloadFile(${sub.id})"
+                                            title="下载文件">
+                                        下载
+                                    </button>
+                                    ${sub.status === 'submitted' ? `
+                                        <button class="btn btn-sm btn-success" 
+                                                onclick="openReviewModal(${sub.id}, '${sub.student_name}', '${sub.student_username}', '${sub.file_name}')"
+                                                title="批改作品">
+                                            批改
+                                        </button>
+                                    ` : `
+                                        <button class="btn btn-sm btn-info" 
+                                                onclick="viewReview(${sub.id}, ${sub.review_score}, '${sub.review_comment || ''}')"
+                                                title="查看批改">
+                                            查看
+                                        </button>
+                                    `}
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+                
+                $('#submissionList').html(html);
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function downloadFile(submissionId) {
+            window.location.href = `/api/submissions/download/${submissionId}`;
+        }
+
+        function openReviewModal(submissionId, studentName, studentUsername, fileName) {
+            $('#reviewSubmissionId').val(submissionId);
+            $('#reviewStudentInfo').text(`${studentName} (${studentUsername})`);
+            $('#reviewFileName').text(fileName);
+            $('#reviewScore').val('');
+            $('#reviewComment').val('');
+            reviewModal.show();
+        }
+
+        function submitReview() {
+            const submissionId = $('#reviewSubmissionId').val();
+            const score = $('#reviewScore').val();
+            const comment = $('#reviewComment').val();
+
+            if (!score) {
+                showAlert('请输入分数', 'warning');
+                return;
+            }
+
+            const scoreNum = parseFloat(score);
+            if (scoreNum < 0 || scoreNum > 100) {
+                showAlert('分数必须在0-100之间', 'warning');
+                return;
+            }
+
+            apiRequest(`/api/submissions/${submissionId}/review`, 'PUT', {
+                score: scoreNum,
+                comment: comment
+            }, function(response) {
+                showAlert(response.message, 'success');
+                reviewModal.hide();
+                loadSubmissions();
+            });
+        }
+
+        function viewReview(submissionId, score, comment) {
+            const commentText = comment ? comment : '无';
+            showAlert(`批改分数：${score}分<br>批改评语：${commentText}`, 'info');
+        }
+    </script>
+</body>
+</html>
+
+
+

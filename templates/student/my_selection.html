@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的选题 - 毕业设计选题管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/custom.css" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar-layout">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h5>毕业设计选题系统</h5>
+                <small class="text-muted">学生端</small>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="/index.html">首页</a></li>
+                <li><a href="/student/topics.html">浏览课题</a></li>
+                <li><a href="/student/my_selection.html" class="active">我的选题</a></li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="text-white mb-2">
+                    <small>欢迎，<span id="userName"></span></small>
+                </div>
+                <button class="btn btn-outline-light btn-sm w-100" onclick="logout()">退出登录</button>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <div class="top-bar">
+                <h4 class="mb-0">我的选题</h4>
+            </div>
+
+            <div id="alert-container"></div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">选题详情</h5>
+                </div>
+                <div class="card-body" id="selectionContent">
+                    <!-- 选题信息将在这里动态加载 -->
+                </div>
+            </div>
+
+            <!-- 提交作品区域（仅在已确认后显示） -->
+            <div id="submissionArea" style="display:none;">
+                <!-- 上传表单 -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">📤 提交作品</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="uploadForm" enctype="multipart/form-data">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <input type="file" class="form-control" id="fileInput" name="file" required>
+                                    <div class="form-text">支持格式：doc, docx, pdf, zip, rar, 7z, txt, ppt, pptx（最大50MB）</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <span id="uploadBtn">上传提交</span>
+                                        <span id="uploadSpinner" class="spinner-border spinner-border-sm d-none"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 提交历史 -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">📋 提交历史</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>文件名</th>
+                                        <th>大小</th>
+                                        <th>提交时间</th>
+                                        <th>状态</th>
+                                        <th>分数</th>
+                                        <th>批改评语</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="submissionList">
+                                    <tr><td colspan="7" class="text-center text-muted py-3">暂无提交记录</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        let currentSelection = null;
+
+        $(document).ready(function() {
+            // 获取当前用户
+            apiRequest('/api/current_user', 'GET', null, function(response) {
+                $('#userName').text(response.data.real_name);
+            }, function() {
+                window.location.href = '/login.html';
+            });
+
+            // 加载选题信息
+            loadSelection();
+
+            // 文件上传表单提交
+            $('#uploadForm').on('submit', function(e) {
+                e.preventDefault();
+                uploadFile();
+            });
+        });
+
+        function loadSelection() {
+            apiRequest('/api/selections/my', 'GET', null, function(response) {
+                currentSelection = response.data;
+                renderSelection(currentSelection);
+                
+                // 如果已确认，显示提交区域并加载提交历史
+                if (currentSelection && currentSelection.status === 'approved') {
+                    $('#submissionArea').show();
+                    loadSubmissions();
+                }
+            });
+        }
+
+        function renderSelection(selection) {
+            let html = '';
+            
+            if (!selection) {
+                html = `
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox" style="font-size: 3rem; color: #999;"></i>
+                        <p class="text-muted mt-3">您还没有选择课题</p>
+                        <a href="/student/topics.html" class="btn btn-primary">去选题</a>
+                    </div>
+                `;
+            } else {
+                const statusMap = {
+                    'pending': '<span class="badge bg-warning text-dark">待教师确认</span>',
+                    'approved': '<span class="badge bg-success">已确认</span>',
+                    'rejected': '<span class="badge bg-danger">已拒绝</span>'
+                };
+                
+                html = `
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h5 class="mb-3">${selection.topic_title}</h5>
+                            <div class="mb-3">
+                                <strong>课题描述：</strong>
+                                <p class="text-muted mt-2">${selection.topic_description}</p>
+                            </div>
+                            <p class="mb-2"><strong>指导教师：</strong>${selection.teacher_name}</p>
+                            <p class="mb-2"><strong>申请时间：</strong>${formatDateTime(selection.apply_time)}</p>
+                            <p class="mb-3"><strong>状态：</strong>${statusMap[selection.status]}</p>
+                            
+                            ${selection.status === 'pending' ? `
+                                <button class="btn btn-danger" onclick="cancelSelection(${selection.id}, 'pending')">
+                                    取消选题
+                                </button>
+                                <p class="text-muted small mt-2">💡 提示：等待教师确认期间可以取消选题</p>
+                            ` : ''}
+                            
+                            ${selection.status === 'approved' ? `
+                                <button class="btn btn-outline-danger" onclick="cancelSelection(${selection.id}, 'approved')">
+                                    🔄 退选课题
+                                </button>
+                                <p class="text-warning small mt-2">⚠️ 注意：退选将清除所有提交的作品和批改记录，您可以重新选择其他课题</p>
+                            ` : ''}
+                            
+                            ${selection.status === 'rejected' ? `
+                                <div class="alert alert-danger mt-3">
+                                    <strong>提示：</strong>该选题已被教师拒绝，您可以重新选择其他课题
+                                </div>
+                                <a href="/student/topics.html" class="btn btn-primary">重新选题</a>
+                            ` : ''}
+                            
+                            ${selection.status === 'approved' ? `
+                                <div class="alert alert-success mt-3">
+                                    <strong>✅ 恭喜！</strong>您的选题已被教师确认，现在可以在下方提交毕业设计作品
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            $('#selectionContent').html(html);
+        }
+
+        function loadSubmissions() {
+            apiRequest('/api/submissions/my', 'GET', null, function(response) {
+                const submissions = response.data;
+                let html = '';
+                
+                if (submissions.length === 0) {
+                    html = '<tr><td colspan="7" class="text-center text-muted py-3">暂无提交记录，请上传您的作品</td></tr>';
+                } else {
+                    submissions.forEach(function(sub) {
+                        const statusMap = {
+                            'submitted': '<span class="badge bg-info">已提交</span>',
+                            'reviewed': '<span class="badge bg-success">已批改</span>'
+                        };
+                        
+                        const fileSize = formatFileSize(sub.file_size);
+                        const score = sub.review_score !== null ? `<strong>${sub.review_score}</strong> 分` : '-';
+                        const comment = sub.review_comment || '-';
+                        
+                        html += `
+                            <tr>
+                                <td><i class="bi bi-file-earmark"></i> ${sub.file_name}</td>
+                                <td>${fileSize}</td>
+                                <td>${formatDateTime(sub.submit_time)}</td>
+                                <td>${statusMap[sub.status]}</td>
+                                <td>${score}</td>
+                                <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${comment}">${comment}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary me-1" onclick="downloadFile(${sub.id})" title="下载文件">
+                                        下载
+                                    </button>
+                                    ${sub.status === 'submitted' ? `
+                                        <button class="btn btn-sm btn-danger" onclick="deleteSubmission(${sub.id})" title="删除">
+                                            删除
+                                        </button>
+                                    ` : ''}
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+                
+                $('#submissionList').html(html);
+            });
+        }
+
+        function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files || fileInput.files.length === 0) {
+                showAlert('请选择要上传的文件', 'warning');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            // 显示加载状态
+            $('#uploadBtn').addClass('d-none');
+            $('#uploadSpinner').removeClass('d-none');
+
+            $.ajax({
+                url: '/api/submissions/upload',
+                method: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    if (response.success) {
+                        showAlert('✅ ' + response.message, 'success');
+                        $('#uploadForm')[0].reset();
+                        loadSubmissions();
+                    } else {
+                        showAlert('❌ ' + response.message, 'danger');
+                    }
+                },
+                error: function(xhr) {
+                    showAlert('❌ ' + (xhr.responseJSON?.message || '上传失败'), 'danger');
+                },
+                complete: function() {
+                    $('#uploadBtn').removeClass('d-none');
+                    $('#uploadSpinner').addClass('d-none');
+                }
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function downloadFile(submissionId) {
+            window.location.href = `/api/submissions/download/${submissionId}`;
+        }
+
+        function deleteSubmission(submissionId) {
+            if (confirm('确定要删除这个提交记录吗？此操作不可恢复！')) {
+                $.ajax({
+                    url: `/api/submissions/${submissionId}`,
+                    method: 'DELETE',
+                    success: function(response) {
+                        if (response.success) {
+                            showAlert('✅ ' + response.message, 'success');
+                            loadSubmissions();
+                        } else {
+                            showAlert('❌ ' + response.message, 'danger');
+                        }
+                    },
+                    error: function(xhr) {
+                        showAlert('❌ ' + (xhr.responseJSON?.message || '删除失败'), 'danger');
+                    }
+                });
+            }
+        }
+
+        function cancelSelection(selectionId, status) {
+            let confirmMessage = '';
+            
+            if (status === 'pending') {
+                // 待确认状态 - 简单提示
+                confirmMessage = '确定要取消选题吗？取消后可以重新选择其他课题。';
+            } else if (status === 'approved') {
+                // 已确认状态 - 严重警告
+                confirmMessage = '⚠️ 重要提醒！\n\n' +
+                    '退选课题将会：\n' +
+                    '1. 清除您所有已提交的作品文件\n' +
+                    '2. 删除所有批改记录和分数\n' +
+                    '3. 删除选题记录\n\n' +
+                    '此操作不可恢复！\n\n' +
+                    '确定要退选吗？';
+            }
+            
+            if (confirm(confirmMessage)) {
+                // 已确认状态需要二次确认
+                if (status === 'approved') {
+                    if (!confirm('最后确认：您真的要退选并清除所有数据吗？')) {
+                        return;
+                    }
+                }
+                
+                $.ajax({
+                    url: `/api/selections/student/${selectionId}`,
+                    method: 'DELETE',
+                    success: function(response) {
+                        if (response.success) {
+                            showAlert('✅ ' + response.message, 'success');
+                            // 清空提交区域
+                            $('#submissionArea').hide();
+                            setTimeout(function() {
+                                loadSelection();
+                            }, 1500);
+                        } else {
+                            showAlert('❌ ' + response.message, 'danger');
+                        }
+                    },
+                    error: function(xhr) {
+                        showAlert('❌ ' + (xhr.responseJSON?.message || '操作失败'), 'danger');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

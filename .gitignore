@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+*.egg-info/
+*.egg
+
+# Virtual Environment
+venv/
+env/
+
+# Flask
+flask_session/
+
+# Database
+*.db
+*.sqlite
+mydb.db
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+
+# Uploads
+uploads/
+
+# OS
+Thumbs.db
+
+# Cursor
+.cursor/
+
+# Zip
+*.zip
