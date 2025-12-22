@@ -315,3 +315,4 @@ GROUP BY t.id, t.title, t.description, t.teacher_id, u.real_name,
 -- 结论：所有表结构均满足BCNF ✓
 --
 
+

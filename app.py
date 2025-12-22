@@ -20,12 +20,14 @@ from routes.topic import topic_bp
 from routes.selection import selection_bp
 from routes.statistics import statistics_bp
 from routes.submission import submission_bp
+from routes.admin import admin_bp
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(topic_bp)
 app.register_blueprint(selection_bp)
 app.register_blueprint(statistics_bp)
 app.register_blueprint(submission_bp)
+app.register_blueprint(admin_bp)
 
 # 静态文件路由
 @app.route('/')
