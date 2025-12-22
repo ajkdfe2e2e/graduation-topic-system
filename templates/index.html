@@ -66,17 +66,23 @@
                         <li><a href="/student/my_selection.html">我的选题</a></li>
                     `;
                 } else if (user.role === 'teacher') {
-                    roleText = '教师端';
+                    // 教师基础菜单
                     menuHtml += `
                         <li><a href="/teacher/topics.html">我的课题</a></li>
                         <li><a href="/teacher/students.html">学生管理</a></li>
                     `;
-                } else if (user.role === 'admin') {
-                    roleText = '主任端';
-                    menuHtml += `
-                        <li><a href="/admin/review.html">课题审核</a></li>
-                        <li><a href="/admin/statistics.html">统计报表</a></li>
-                    `;
+                    
+                    // 如果是教研室主任，显示管理菜单
+                    if (user.is_director === 1) {
+                        roleText = '教研室主任';
+                        menuHtml += `
+                            <li><hr style="margin: 5px 0; border-color: rgba(255,255,255,0.2);"></li>
+                            <li><a href="/admin/review.html">课题审核</a></li>
+                            <li><a href="/admin/statistics.html">统计报表</a></li>
+                        `;
+                    } else {
+                        roleText = '教师端';
+                    }
                 }
                 
                 $('#roleText').text(roleText);

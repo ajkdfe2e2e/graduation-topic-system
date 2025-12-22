@@ -20,7 +20,11 @@ FOREIGN KEY (director_id) REFERENCES users(id) ON DELETE SET NULL;
 -- 4. 更新现有数据：将role='admin'的用户改为教师且设置为主任
 UPDATE users SET role = 'teacher', is_director = 1 WHERE role = 'admin';
 
--- 5. 为每个教研室设置主任（根据现有数据）
+-- 5. 修改users表的role字段，移除admin选项
+ALTER TABLE users 
+MODIFY COLUMN role ENUM('student', 'teacher') NOT NULL COMMENT '角色（教研室主任通过is_director=1标识）';
+
+-- 6. 为每个教研室设置主任（根据现有数据）
 -- 注意：这里假设第一个属于该教研室的is_director=1的用户为主任
 -- 实际使用时，请根据具体情况调整
 
@@ -38,4 +42,5 @@ WHERE EXISTS (
 -- 迁移完成提示
 SELECT '数据库迁移完成！教研室主任功能已添加。' AS message;
 SELECT '注意：原admin角色用户已转换为教师角色+主任权限（is_director=1）' AS note;
+
 
