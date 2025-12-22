@@ -59,7 +59,23 @@
                 let menuHtml = '<li><a href="/index.html" class="active">首页</a></li>';
                 let roleText = '';
                 
-                if (user.role === 'student') {
+                if (user.role === 'admin') {
+                    // 全局管理员：显示所有功能
+                    roleText = '全局管理员';
+                    menuHtml += `
+                        <li style="color: #ffd700; font-weight: bold;">📋 学生功能</li>
+                        <li><a href="/student/topics.html">浏览课题</a></li>
+                        <li><a href="/student/my_selection.html">我的选题</a></li>
+                        <li><hr style="margin: 5px 0; border-color: rgba(255,255,255,0.2);"></li>
+                        <li style="color: #ffd700; font-weight: bold;">👨‍🏫 教师功能</li>
+                        <li><a href="/teacher/topics.html">课题管理</a></li>
+                        <li><a href="/teacher/students.html">学生管理</a></li>
+                        <li><hr style="margin: 5px 0; border-color: rgba(255,255,255,0.2);"></li>
+                        <li style="color: #ffd700; font-weight: bold;">🔧 管理功能</li>
+                        <li><a href="/admin/review.html">课题审核</a></li>
+                        <li><a href="/admin/statistics.html">统计报表</a></li>
+                    `;
+                } else if (user.role === 'student') {
                     roleText = '学生端';
                     menuHtml += `
                         <li><a href="/student/topics.html">浏览课题</a></li>

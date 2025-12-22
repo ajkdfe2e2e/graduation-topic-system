@@ -24,7 +24,7 @@ CREATE TABLE users (
     username VARCHAR(50) NOT NULL UNIQUE COMMENT '登录名',
     password VARCHAR(64) NOT NULL COMMENT '密码(MD5)',
     real_name VARCHAR(50) NOT NULL COMMENT '真实姓名',
-    role ENUM('student', 'teacher') NOT NULL COMMENT '角色（教研室主任通过is_director=1标识）',
+    role ENUM('student', 'teacher', 'admin') NOT NULL COMMENT '角色（admin=全局管理员，teacher+is_director=1为教研室主任）',
     department_id INT DEFAULT NULL COMMENT '所属教研室ID',
     is_director TINYINT(1) DEFAULT 0 COMMENT '是否为教研室主任（0=否，1=是）',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

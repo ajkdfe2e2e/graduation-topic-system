@@ -12,6 +12,10 @@ INSERT INTO departments (id, name) VALUES
 -- admin123 的MD5: 0192023a7bbd73250516f069df18b500
 -- 123456 的MD5: e10adc3949ba59abbe56e057f20f883e
 
+-- 全局管理员（拥有所有权限，不属于任何教研室）
+INSERT INTO users (id, username, password, real_name, role, department_id, is_director) VALUES
+(100, 'superadmin', '0192023a7bbd73250516f069df18b500', '系统管理员', 'admin', NULL, 0);
+
 -- 教研室主任（同时具有教师权限，设置is_director=1）
 INSERT INTO users (id, username, password, real_name, role, department_id, is_director) VALUES
 (1, 'admin', '0192023a7bbd73250516f069df18b500', '张主任', 'teacher', 1, 1),

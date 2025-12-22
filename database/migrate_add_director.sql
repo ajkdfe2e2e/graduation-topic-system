@@ -20,9 +20,14 @@ FOREIGN KEY (director_id) REFERENCES users(id) ON DELETE SET NULL;
 -- 4. 更新现有数据：将role='admin'的用户改为教师且设置为主任
 UPDATE users SET role = 'teacher', is_director = 1 WHERE role = 'admin';
 
--- 5. 修改users表的role字段，移除admin选项
+-- 5. 修改users表的role字段，恢复admin选项（全局管理员）
 ALTER TABLE users 
-MODIFY COLUMN role ENUM('student', 'teacher') NOT NULL COMMENT '角色（教研室主任通过is_director=1标识）';
+MODIFY COLUMN role ENUM('student', 'teacher', 'admin') NOT NULL COMMENT '角色（admin=全局管理员，teacher+is_director=1为教研室主任）';
+
+-- 5.1 创建全局管理员账号（如果不存在）
+-- 密码：admin123 (MD5: 0192023a7bbd73250516f069df18b500)
+INSERT IGNORE INTO users (id, username, password, real_name, role, department_id, is_director) 
+VALUES (100, 'superadmin', '0192023a7bbd73250516f069df18b500', '系统管理员', 'admin', NULL, 0);
 
 -- 6. 为每个教研室设置主任（根据现有数据）
 -- 注意：这里假设第一个属于该教研室的is_director=1的用户为主任

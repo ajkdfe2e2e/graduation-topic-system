@@ -18,7 +18,7 @@ def login_required(f):
     return decorated_function
 
 def require_role(*roles):
-    """角色验证装饰器"""
+    """角色验证装饰器（全局管理员自动通过）"""
     def decorator(f):
         @wraps(f)
         def decorated_function(*args, **kwargs):
@@ -26,6 +26,11 @@ def require_role(*roles):
                 return jsonify({'success': False, 'message': '请先登录'}), 401
             
             user_role = session.get('role')
+            
+            # 全局管理员拥有所有角色权限
+            if user_role == 'admin':
+                return f(*args, **kwargs)
+            
             if user_role not in roles:
                 return jsonify({'success': False, 'message': '权限不足'}), 403
             
@@ -34,17 +39,20 @@ def require_role(*roles):
     return decorator
 
 def require_director(f):
-    """教研室主任权限验证装饰器（仅主任可访问）"""
+    """教研室主任权限验证装饰器（教研室主任或全局管理员可访问）"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session:
             return jsonify({'success': False, 'message': '请先登录'}), 401
         
+        user_role = session.get('role')
         is_director = session.get('is_director', 0)
-        if not is_director:
-            return jsonify({'success': False, 'message': '仅教研室主任可访问'}), 403
         
-        return f(*args, **kwargs)
+        # 全局管理员或教研室主任都可以访问
+        if user_role == 'admin' or is_director:
+            return f(*args, **kwargs)
+        
+        return jsonify({'success': False, 'message': '仅管理员或教研室主任可访问'}), 403
     return decorated_function
 
 @auth_bp.route('/api/login', methods=['POST'])
