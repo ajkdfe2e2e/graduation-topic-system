@@ -58,12 +58,20 @@ class Topic:
     
     @staticmethod
     def create(title, description, teacher_id, max_students=1):
-        """创建课题"""
+        """创建课题（自动获取教师所属教研室）"""
+        # 获取教师的教研室ID
+        teacher_sql = "SELECT department_id FROM users WHERE id = %s"
+        teacher = execute_query(teacher_sql, (teacher_id,), fetch_one=True)
+        department_id = teacher['department_id'] if teacher else None
+        
+        if not department_id:
+            raise ValueError("教师必须属于某个教研室才能创建课题")
+        
         sql = """
-            INSERT INTO topics (title, description, teacher_id, max_students)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO topics (title, description, teacher_id, department_id, max_students)
+            VALUES (%s, %s, %s, %s, %s)
         """
-        return execute_update(sql, (title, description, teacher_id, max_students))
+        return execute_update(sql, (title, description, teacher_id, department_id, max_students))
     
     @staticmethod
     def update(topic_id, title, description, max_students):

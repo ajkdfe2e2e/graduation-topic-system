@@ -10,30 +10,20 @@ class User:
     
     @staticmethod
     def get_by_id(user_id):
-        """根据ID获取用户"""
-        sql = """
-            SELECT u.*, d.name as department_name 
-            FROM users u
-            LEFT JOIN departments d ON u.department_id = d.id
-            WHERE u.id = %s
-        """
+        """根据ID获取用户（使用视图，自动计算is_director）"""
+        sql = "SELECT * FROM v_users_full WHERE id = %s"
         return execute_query(sql, (user_id,), fetch_one=True)
     
     @staticmethod
     def get_by_username(username):
-        """根据用户名获取用户"""
-        sql = """
-            SELECT u.*, d.name as department_name 
-            FROM users u
-            LEFT JOIN departments d ON u.department_id = d.id
-            WHERE u.username = %s
-        """
+        """根据用户名获取用户（使用视图，自动计算is_director）"""
+        sql = "SELECT * FROM v_users_full WHERE username = %s"
         return execute_query(sql, (username,), fetch_one=True)
     
     @staticmethod
     def verify_password(username, password):
         """
-        验证用户名和密码
+        验证用户名和密码（使用视图，自动计算is_director）
         
         Args:
             username: 用户名
@@ -43,12 +33,7 @@ class User:
             用户信息（验证成功）或 None（验证失败）
         """
         password_md5 = hashlib.md5(password.encode()).hexdigest()
-        sql = """
-            SELECT u.*, d.name as department_name 
-            FROM users u
-            LEFT JOIN departments d ON u.department_id = d.id
-            WHERE u.username = %s AND u.password = %s
-        """
+        sql = "SELECT * FROM v_users_full WHERE username = %s AND password = %s"
         return execute_query(sql, (username, password_md5), fetch_one=True)
     
     @staticmethod
@@ -59,14 +44,8 @@ class User:
     
     @staticmethod
     def get_all_teachers():
-        """获取所有教师"""
-        sql = """
-            SELECT u.*, d.name as department_name 
-            FROM users u
-            LEFT JOIN departments d ON u.department_id = d.id
-            WHERE u.role = 'teacher'
-            ORDER BY u.id
-        """
+        """获取所有教师（使用视图，自动计算is_director）"""
+        sql = "SELECT * FROM v_users_full WHERE role = 'teacher' ORDER BY id"
         return execute_query(sql)
 
 
