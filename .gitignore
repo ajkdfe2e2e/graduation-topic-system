@@ -1,42 +1,48 @@
+# 环境变量 (包含敏感密钥，不能提交)
+.env
+
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
 *.so
 .Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
 *.egg-info/
+.installed.cfg
 *.egg
 
-# Virtual Environment
+# 虚拟环境
 venv/
 env/
-
-# Flask
-flask_session/
-
-# Database
-*.db
-*.sqlite
-mydb.db
+ENV/
+.venv/
 
 # IDE
 .vscode/
 .idea/
+*.swp
+*.swo
+
+# 日志
+*.log
+logs/
+
+# 数据库
+*.db
+*.sqlite3
+
+# 系统文件
 .DS_Store
-
-# Uploads
-uploads/
-
-# OS
 Thumbs.db
-
-# Cursor
-.cursor/
-
-# Zip
-*.zip
-
-
-
-
-
-
